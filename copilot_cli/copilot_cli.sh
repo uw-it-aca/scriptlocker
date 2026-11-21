@@ -3,14 +3,18 @@
 COPILOT_CLI_IMAGE=copilot_cli
 
 usage() {
-  echo "Usage: $0 [ -h ] [ -i <copilot_image> ] <path_to_application>"
+  echo "Usage: $0 [ -h ] [ -i <copilot_image> ] [ -v <additional volume mount> ] [ <path_to_application, default $PWD >" ]
 }
 
-while getopts ":h:i:" opt; do
+VOLUMES=()
+
+while getopts ":h:i:v:" opt; do
   case $opt in
     h)  usage
         exit;;
     i) COPILOT_CLI_IMAGE="$OPTARG"
+        ;;
+    v) VOLUMES+=("-v $OPTARG")
         ;;
     \?) echo "Invalid option -$OPTARG" >&2
         usage
@@ -20,14 +24,15 @@ done
 
 shift $((OPTIND-1))
 
-if [ "$#" -ne 1 ]; then
-  echo "$0: missing application path"
-  usage
-  exit 1
+APP_DIR=$PWD
+if [ "$#" -eq 1 ]; then
+    APP_DIR=$(realpath "$1")
 fi
+
+VOLUMES+=("-v ${APP_DIR}:/app/${APP_DIR##*/}")
 
 if [ -z "$(docker images -q ${COPILOT_CLI_IMAGE}:latest)" ]; then
     docker build -t $COPILOT_CLI_IMAGE .
 fi
 
-docker run --user ubuntu --workdir /app -it -v $1:/app/${1##*/} $COPILOT_CLI_IMAGE bash
+docker run --user ubuntu --workdir /app -it ${VOLUMES[@]} $COPILOT_CLI_IMAGE bash

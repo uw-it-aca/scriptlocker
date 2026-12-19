@@ -70,7 +70,7 @@ if [ $? -ne 0 ]; then
 fi
 
 echo Inserting .gateway.paths into ${HELM_VALUES_FILE##*/}...
-yq --docker-env DJANGO_APP_URLS -i '.gateway.paths = strenv(DJANGO_APP_URLS) | .gateway.paths style="literal"'
+yq --docker-env DJANGO_APP_URLS -i '.gateway.paths = env(DJANGO_APP_URLS)'
 if [ $? -ne 0 ]; then
     echo "Failed to update ${VALUES_TEMPFILE} with gateway paths. No changes made." >&2
     exit 1
